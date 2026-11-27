@@ -4,9 +4,49 @@ Plateforme qui extrait des tables d'une base **SQL Server**, les stocke au forma
 compatible S3, les enregistre dans un **catalogue** (Hive Metastore) et les rend interrogeables en SQL avec **Trino**.
 Tout tourne en local avec Docker.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    user([Utilisateur])
+
+    subgraph app["Application (conteneur backend, port 8000)"]
+        ui["Interface web<br/>JavaScript natif"]
+        api["API REST<br/>FastAPI"]
+        svc["Services<br/>extraction par lots, Parquet,<br/>auth, benchmarks"]
+        meta[("SQLite<br/>sources, jobs, utilisateurs")]
+        ui --> api --> svc
+        svc --- meta
+    end
+
+    src[("SQL Server<br/>base source")]
+    s3[("RustFS<br/>stockage S3<br/>fichiers Parquet")]
+    hms["Hive Metastore<br/>catalogue des tables"]
+    trino["Trino<br/>moteur SQL"]
+
+    user --> ui
+    svc -- "1. lecture par lots" --> src
+    svc -- "2. écriture Parquet" --> s3
+    svc -- "3. création des tables" --> trino
+    trino -- "enregistre le schéma" --> hms
+    trino -- "lit les fichiers" --> s3
+    svc -- "4. requêtes SQL" --> trino
 ```
-SQL Server -> Service d'ingestion (FastAPI) -> Fichiers Parquet -> RustFS (S3) -> Hive Metastore -> Trino -> SQL
-```
+
+**Le trajet d'une donnée :**
+1. Le service lit la table SQL Server par lots, sans la charger entièrement en mémoire.
+2. Chaque lot est converti en fichier Parquet (compression, partitionnement) et envoyé dans RustFS.
+3. Trino déclare la table dans Hive Metastore : le catalogue sait où sont les fichiers et quel est le schéma.
+4. La console SQL envoie les requêtes à Trino, qui lit directement les fichiers Parquet dans RustFS.
+
+| Couche | Technologie | Dossier |
+|---|---|---|
+| Interface | JavaScript natif (modules ES) | `frontend/` |
+| API et logique métier | FastAPI : routes, services, schémas | `backend/app/` |
+| Source de données | SQL Server 2022 | `database/` |
+| Stockage objet | RustFS (API S3) | volume Docker |
+| Catalogue | Hive Metastore | `hive/` |
+| Moteur SQL | Trino (catalogues `hive` et `iceberg`) | `trino/` |
 
 ## Lancer le projet
 
