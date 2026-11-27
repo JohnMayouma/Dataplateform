@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- Configuration du Hive Metastore (catalogue de données) : il connaît les tables, leurs colonnes et leurs partitions -->
+<configuration>
+  <property><name>metastore.thrift.uris</name><value>thrift://hive-metastore:9083</value></property>
+  <property><name>metastore.warehouse.dir</name><value>s3a://datalake/warehouse/</value></property>
+  <property><name>javax.jdo.option.ConnectionURL</name><value>jdbc:derby:;databaseName=/opt/hive/data/warehouse/metastore_db;create=true</value></property>
+
+  <!-- accès au stockage S3 (RustFS) -->
+  <property><name>fs.s3a.endpoint</name><value>http://rustfs:9000</value></property>
+  <property><name>fs.s3a.access.key</name><value>admin</value></property>
+  <property><name>fs.s3a.secret.key</name><value>admin12345</value></property>
+  <property><name>fs.s3a.path.style.access</name><value>true</value></property>
+  <property><name>fs.s3a.connection.ssl.enabled</name><value>false</value></property>
+  <property><name>fs.s3a.impl</name><value>org.apache.hadoop.fs.s3a.S3AFileSystem</value></property>
+</configuration>

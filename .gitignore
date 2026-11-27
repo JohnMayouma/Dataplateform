@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+
+# données Kaggle Olist (téléchargées par init_olist.sh, ~250 Mo)
+database/olist/olist.zip
+database/olist/csv/
+database/olist/csv_clean/
+.DS_Store
